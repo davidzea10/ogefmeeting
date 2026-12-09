@@ -95,15 +95,6 @@ export function LoginPage() {
             Mot de passe oublié ?
           </Link>
         </p>
-        <p>
-          Première connexion ?{' '}
-          <Link
-            to="/invitation"
-            className="font-medium text-ogefrem-blue underline-offset-2 hover:underline focus-visible:rounded focus-visible:ring-2 focus-visible:ring-ogefrem-blue"
-          >
-            Activer mon compte
-          </Link>
-        </p>
       </div>
     </div>
   );
