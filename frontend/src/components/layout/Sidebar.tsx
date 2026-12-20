@@ -8,6 +8,7 @@ import { useUiStore } from '@/stores/ui.store';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   Archive,
+  BarChart3,
   Building2,
   Bell,
   CalendarDays,
@@ -35,6 +36,7 @@ type NavItem = {
 
 const navItems: NavItem[] = [
   { to: '/', label: 'Tableau de bord', icon: LayoutDashboard },
+  { to: '/statistiques', label: 'Statistique', icon: BarChart3 },
   { to: '/reunions', label: 'Réunions', icon: CalendarDays },
   { to: '/comptes-rendus', label: 'Comptes rendus', icon: FileText },
   { to: '/actions', label: 'Actions', icon: CheckSquare },

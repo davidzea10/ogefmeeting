@@ -7,7 +7,7 @@ import {
   lienReunionsFiltrees,
   plageMoisCourant,
 } from '@/lib/dashboard-api';
-import { formatDateHeure, LIBELLES_STATUT } from '@/lib/labels';
+import { formatDateHeure, LIBELLES_STATUT, LIBELLES_TYPE } from '@/lib/labels';
 import { listerReunions } from '@/lib/reunions-api';
 import type { DashboardAdminStats, Reunion } from '@ogefmeeting/shared';
 import { useQuery } from '@tanstack/react-query';
@@ -68,6 +68,10 @@ export function AdminDashboard({
     ...(stats?.reunions_par_direction.map((d) => d.count) ?? [0]),
     1,
   );
+  const maxType = Math.max(
+    ...(stats?.reunions_par_type?.map((t) => t.count) ?? [0]),
+    1,
+  );
   const maxSemaine = Math.max(
     ...(stats?.reunions_par_semaine.map((s) => s.count) ?? [0]),
     1,
@@ -88,11 +92,11 @@ export function AdminDashboard({
         <StaggerItem>
           <StatCard
             icon={CalendarDays}
-            title={`Réunions organisées — ${stats?.mois_libelle ?? 'ce mois'}`}
-            value={stats?.reunions_organisees_mois}
+            title="Réunions"
+            value={stats?.reunions_total}
             loading={loading}
-            href={lienMois}
-            meta="Créées ce mois"
+            href="/reunions"
+            meta={`${stats?.reunions_organisees_mois ?? 0} créées en ${stats?.mois_libelle ?? 'ce mois'}`}
           />
         </StaggerItem>
         <StaggerItem>
@@ -243,7 +247,7 @@ export function AdminDashboard({
             <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0">
               <CardTitle className="flex items-center gap-2 text-base">
                 <Building2 className="h-4 w-4 text-ogefrem-blue" aria-hidden />
-                Réunions par direction — {stats.mois_libelle}
+                Réunions par direction
               </CardTitle>
               <Link
                 to={lienMois}
@@ -255,7 +259,7 @@ export function AdminDashboard({
             <CardContent className="space-y-3">
               {stats.reunions_par_direction.length === 0 && (
                 <p className="text-sm text-text-muted">
-                  Aucune réunion rattachée à une direction ce mois.
+                  Aucune réunion rattachée à une direction.
                 </p>
               )}
               {stats.reunions_par_direction.map((d) => (
@@ -267,9 +271,30 @@ export function AdminDashboard({
                   color="bg-ogefrem-blue/80"
                   href={lienReunionsFiltrees({
                     direction_id: d.direction_id,
-                    date_debut: plage.date_debut,
-                    date_fin: plage.date_fin,
                   })}
+                />
+              ))}
+            </CardContent>
+          </Card>
+
+          <Card className="lg:col-span-2">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-base">
+                <ClipboardList className="h-4 w-4 text-ogefrem-blue" aria-hidden />
+                Réunions par type
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              {(stats.reunions_par_type ?? []).length === 0 && (
+                <p className="text-sm text-text-muted">Aucun type à afficher.</p>
+              )}
+              {(stats.reunions_par_type ?? []).map((t) => (
+                <BarRow
+                  key={t.type_reunion}
+                  label={LIBELLES_TYPE[t.type_reunion] ?? t.type_reunion}
+                  value={t.count}
+                  max={maxType}
+                  color="bg-ogefrem-blue/80"
                 />
               ))}
             </CardContent>

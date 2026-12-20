@@ -25,6 +25,14 @@ export class DashboardController {
     const data = await dashboardService.adminStats();
     res.status(200).json({ success: true, data });
   }
+
+  async statistiques(req: Request, res: Response): Promise<void> {
+    const profilId = req.user?.id ?? null;
+    const data = await dashboardService.statistiques(profilId, {
+      limiterReunionsAuProfilId: profilLimiteAuxParticipations(req.user),
+    });
+    res.status(200).json({ success: true, data });
+  }
 }
 
 export const dashboardController = new DashboardController();

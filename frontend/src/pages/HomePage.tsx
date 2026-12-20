@@ -376,6 +376,14 @@ export function HomePage() {
                 </Button>
               </Link>
             )}
+            <Link to="/statistiques">
+              <Button
+                variant="outline"
+                className="border-white/40 bg-white/10 text-white hover:bg-white/20"
+              >
+                Voir les statistiques
+              </Button>
+            </Link>
             <Link to="/reunions">
               <Button
                 variant="outline"
@@ -417,6 +425,12 @@ export function HomePage() {
           reunion={prochaineReunionInvitee}
           estOrganisateur={Boolean(profilId && prochaineReunionInvitee.cree_par === profilId)}
         />
+      )}
+
+      {(dashboardQuery.isError || adminDashboardQuery.isError) && (
+        <p className="text-sm text-danger">
+          Impossible de charger les statistiques du tableau de bord.
+        </p>
       )}
 
       {estAdmin ? (
@@ -480,15 +494,11 @@ function AgentDashboard({
         <StaggerItem>
           <StatCard
             icon={CalendarDays}
-            title="Mes réunions à venir"
-            value={stats?.reunions_a_venir}
+            title="Mes réunions"
+            value={stats?.reunions_total}
             loading={loading}
-            href="/reunions?statut=planifiee"
-            meta={
-              stats?.reunions_en_cours
-                ? `${stats.reunions_en_cours} en cours`
-                : 'Planifiées / invitées'
-            }
+            href="/reunions"
+            meta={`${stats?.reunions_cloturees ?? 0} clôturées · ${stats?.reunions_a_venir ?? 0} à venir`}
           />
         </StaggerItem>
         <StaggerItem>
@@ -732,15 +742,11 @@ function StaffDashboard({
         <StaggerItem>
           <StatCard
             icon={CalendarDays}
-            title="Réunions à venir"
-            value={stats?.reunions_a_venir}
+            title="Réunions"
+            value={stats?.reunions_total}
             loading={loading}
             href="/reunions"
-            meta={
-              stats?.reunions_en_cours
-                ? `${stats.reunions_en_cours} en cours`
-                : 'Planifiées'
-            }
+            meta={`${stats?.reunions_planifiees ?? 0} planifiées · ${stats?.reunions_cloturees ?? 0} clôturées`}
           />
         </StaggerItem>
         <StaggerItem>
@@ -792,9 +798,9 @@ function StaffDashboard({
           </CardHeader>
           <CardContent className="space-y-4">
             <BarRow
-              label="Réunions ce mois"
-              value={stats.reunions_mois}
-              max={Math.max(stats.reunions_mois, 5)}
+              label="Réunions"
+              value={stats.reunions_total ?? stats.reunions_mois}
+              max={Math.max(stats.reunions_total ?? stats.reunions_mois, 5)}
               color="bg-ogefrem-blue"
             />
             <BarRow

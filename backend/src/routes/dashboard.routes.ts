@@ -19,3 +19,10 @@ dashboardRouter.get(
   requirePermission(PERMISSIONS.REUNIONS_LIRE),
   asyncHandler((req, res) => dashboardController.resume(req, res)),
 );
+
+dashboardRouter.get(
+  '/statistiques',
+  requireAuth,
+  requirePermission(PERMISSIONS.REUNIONS_LIRE),
+  asyncHandler((req, res) => dashboardController.statistiques(req, res)),
+);

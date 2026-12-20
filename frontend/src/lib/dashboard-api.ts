@@ -1,4 +1,8 @@
-import type { DashboardAdminStats, DashboardResume } from '@ogefmeeting/shared';
+import type {
+  DashboardAdminStats,
+  DashboardResume,
+  DashboardStatistiques,
+} from '@ogefmeeting/shared';
 import { apiFetch, toQueryString } from '@/lib/api-client';
 
 export function obtenirDashboardResume(profil_id?: string | null) {
@@ -9,6 +13,10 @@ export function obtenirDashboardResume(profil_id?: string | null) {
 
 export function obtenirDashboardAdmin() {
   return apiFetch<DashboardAdminStats>('/api/dashboard/admin');
+}
+
+export function obtenirStatistiques() {
+  return apiFetch<DashboardStatistiques>('/api/dashboard/statistiques');
 }
 
 /** Liens filtrés vers la liste des réunions depuis le tableau de bord. */

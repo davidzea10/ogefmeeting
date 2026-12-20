@@ -11,6 +11,7 @@ import { TesteLivePage } from '@/pages/admin/TesteLivePage';
 import { ActionsListPage } from '@/pages/actions/ActionsListPage';
 import { ArchivesPage } from '@/pages/archives/ArchivesPage';
 import { RecherchePage } from '@/pages/recherche/RecherchePage';
+import { StatistiquesPage } from '@/pages/statistiques/StatistiquesPage';
 import { CompteRenduEditorPage } from '@/pages/comptes-rendus/CompteRenduEditorPage';
 import { ComptesRendusListPage } from '@/pages/comptes-rendus/ComptesRendusListPage';
 import { ReunionCreatePage } from '@/pages/reunions/ReunionCreatePage';
@@ -32,6 +33,7 @@ export const router = createBrowserRouter([
         element: <AppLayout />,
         children: [
           { index: true, element: <HomePage /> },
+          { path: 'statistiques', element: <StatistiquesPage /> },
           { path: 'notifications', element: <NotificationsPage /> },
           { path: 'design-system', element: <Navigate to="/notifications" replace /> },
           { path: 'reunions', element: <ReunionsListPage /> },

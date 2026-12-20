@@ -581,6 +581,10 @@ export type DashboardResume = {
   reunions_a_venir: number;
   reunions_en_cours: number;
   reunions_mois: number;
+  /** Réunions visibles, hors archives. */
+  reunions_total: number;
+  reunions_planifiees: number;
+  reunions_cloturees: number;
   /** Réunions du mois où le profil est participant (hors créateur seul). */
   reunions_participations_mois: number;
   /** Propositions en attente de validation créées par le profil. */
@@ -600,6 +604,17 @@ export type DashboardReunionParDirection = {
   direction_id: string;
   nom: string;
   code: string | null;
+  count: number;
+};
+
+export type DashboardReunionParType = {
+  type_reunion: TypeReunion;
+  count: number;
+};
+
+export type DashboardReunionParMois = {
+  mois: string;
+  libelle: string;
   count: number;
 };
 
@@ -625,10 +640,12 @@ export type DashboardAdminStats = {
   fin_mois: string;
   reunions_organisees_mois: number;
   reunions_par_statut_mois: DashboardReunionsParStatutMois;
+  reunions_total: number;
   reunions_planifiees: number;
   reunions_en_cours: number;
   reunions_cloturees: number;
   reunions_par_direction: DashboardReunionParDirection[];
+  reunions_par_type: DashboardReunionParType[];
   reunions_par_semaine: DashboardReunionParSemaine[];
   utilisateurs_total: number;
   utilisateurs_actifs: number;
@@ -637,6 +654,29 @@ export type DashboardAdminStats = {
   cr_valides_mois: number;
   cr_crees_mois: number;
   taux_validation_mois: number | null;
+  actions_ouvertes: number;
+  actions_en_retard: number;
+};
+
+/** Statistiques réunions : globales pour l’encadrement, personnelles sinon. */
+export type DashboardStatistiques = {
+  portee: 'globale' | 'personnelle';
+  mois_libelle: string;
+  reunions_total: number;
+  reunions_archivees: number;
+  reunions_planifiees: number;
+  reunions_en_cours: number;
+  reunions_cloturees: number;
+  reunions_en_attente: number;
+  reunions_refusees: number;
+  reunions_mois: number;
+  reunions_par_statut: Record<string, number>;
+  reunions_par_type: DashboardReunionParType[];
+  reunions_par_direction: DashboardReunionParDirection[];
+  reunions_par_mois: DashboardReunionParMois[];
+  cr_brouillons: number;
+  cr_soumis: number;
+  cr_valides: number;
   actions_ouvertes: number;
   actions_en_retard: number;
 };
