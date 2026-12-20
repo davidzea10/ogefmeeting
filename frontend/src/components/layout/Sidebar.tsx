@@ -186,12 +186,6 @@ function SidebarContent({
           </NavLink>
         ))}
       </nav>
-
-      <div className="border-t border-white/10 p-4">
-        <p className={cn('text-xs text-white/70', collapsed && 'sr-only')}>
-          Qualité 6I · Interactive · Impeccable
-        </p>
-      </div>
     </motion.aside>
   );
 }
