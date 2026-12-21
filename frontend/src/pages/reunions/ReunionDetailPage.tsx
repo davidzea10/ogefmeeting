@@ -48,6 +48,7 @@ import {
   Pencil,
   Play,
   Radio,
+  Search,
   Square,
   Trash2,
   UserPlus,
@@ -72,6 +73,7 @@ export function ReunionDetailPage() {
   const [nouveauPointDescription, setNouveauPointDescription] = useState('');
   const [nouveauPointErreur, setNouveauPointErreur] = useState<string | null>(null);
   const [modalInvitesOuvert, setModalInvitesOuvert] = useState(false);
+  const [rechercheParticipant, setRechercheParticipant] = useState('');
 
   useEffect(() => {
     const t = searchParams.get('tab');
@@ -200,6 +202,18 @@ export function ReunionDetailPage() {
       return nomA.localeCompare(nomB, 'fr');
     });
   }, [reunionQuery.data?.participants, profilMap]);
+
+  const participantsFiltres = useMemo(() => {
+    const needle = rechercheParticipant.trim().toLowerCase();
+    if (!needle) return participantsTries;
+    return participantsTries.filter((p) => {
+      const profilP = profilMap.get(p.profil_id);
+      const nom = `${profilP?.prenom ?? ''} ${profilP?.nom ?? ''}`.toLowerCase();
+      const email = (profilP?.email ?? '').toLowerCase();
+      const fonction = libelleFonction(profilP?.fonction).toLowerCase();
+      return nom.includes(needle) || email.includes(needle) || fonction.includes(needle);
+    });
+  }, [participantsTries, profilMap, rechercheParticipant]);
 
   const invalidate = async () => {
     await queryClient.invalidateQueries({ queryKey: ['reunion', id] });
@@ -679,6 +693,22 @@ export function ReunionDetailPage() {
                 </Button>
               </div>
             )}
+            {reunion.participants.length > 0 && (
+              <div className="relative">
+                <Search
+                  className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-text-muted"
+                  aria-hidden
+                />
+                <input
+                  type="search"
+                  value={rechercheParticipant}
+                  onChange={(e) => setRechercheParticipant(e.target.value)}
+                  placeholder="Rechercher un participant…"
+                  className="h-11 w-full rounded-lg border border-border bg-surface pl-10 text-sm text-text focus:border-ogefrem-blue focus:outline-none focus:ring-2 focus:ring-ogefrem-blue/25"
+                  aria-label="Rechercher un participant"
+                />
+              </div>
+            )}
             {reunion.participants.length === 0 ? (
               <Empty
                 hint={
@@ -687,11 +717,13 @@ export function ReunionDetailPage() {
                     : 'Aucun participant.'
                 }
               />
+            ) : participantsFiltres.length === 0 ? (
+              <Empty hint="Aucun participant ne correspond à cette recherche." />
             ) : (
               <>
                 {/* Mobile */}
                 <ul className="space-y-2 md:hidden">
-                  {participantsTries.map((p) => {
+                  {participantsFiltres.map((p) => {
                     const profilP = profilMap.get(p.profil_id);
                     const nom = profilP
                       ? `${profilP.prenom} ${profilP.nom}`
@@ -786,7 +818,7 @@ export function ReunionDetailPage() {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-border/70">
-                      {participantsTries.map((p) => {
+                      {participantsFiltres.map((p) => {
                         const profilP = profilMap.get(p.profil_id);
                         const nom = profilP
                           ? `${profilP.prenom} ${profilP.nom}`

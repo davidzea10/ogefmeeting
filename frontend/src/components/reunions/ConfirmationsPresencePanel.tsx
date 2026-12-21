@@ -2,7 +2,8 @@ import { Badge } from '@/components/ui/Badge';
 import { formatDateHeure, LIBELLES_PARTICIPANT } from '@/lib/labels';
 import { libelleFonction, rangHierarchieFonction } from '@/lib/roles';
 import type { NotificationApp, ParticipantReunion, Profil, StatutParticipant } from '@ogefmeeting/shared';
-import { Bell, CheckCircle2, UserX, Users } from 'lucide-react';
+import { Bell, CheckCircle2, Search, UserX, Users } from 'lucide-react';
+import { useMemo, useState } from 'react';
 
 type Props = {
   participants: ParticipantReunion[];
@@ -34,27 +35,42 @@ export function ConfirmationsPresencePanel({
   alertes = [],
   montrerAlertes = false,
 }: Props) {
+  const [recherche, setRecherche] = useState('');
   const stats = compter(participants);
   const repondu = stats.confirmes + stats.presents + stats.absents;
 
-  const lignes = [...participants].sort((a, b) => {
-    const pa = profilMap.get(a.profil_id);
-    const pb = profilMap.get(b.profil_id);
-    const rang =
-      rangHierarchieFonction(pa?.fonction) - rangHierarchieFonction(pb?.fonction);
-    if (rang !== 0) return rang;
-    const ordreStatut: Record<StatutParticipant, number> = {
-      present: 0,
-      confirme: 1,
-      invite: 2,
-      absent: 3,
-    };
-    const byStatut = (ordreStatut[a.statut] ?? 9) - (ordreStatut[b.statut] ?? 9);
-    if (byStatut !== 0) return byStatut;
-    const nomA = `${pa?.prenom ?? ''} ${pa?.nom ?? ''}`.trim().toLowerCase();
-    const nomB = `${pb?.prenom ?? ''} ${pb?.nom ?? ''}`.trim().toLowerCase();
-    return nomA.localeCompare(nomB, 'fr');
-  });
+  const lignesTriees = useMemo(() => {
+    return [...participants].sort((a, b) => {
+      const pa = profilMap.get(a.profil_id);
+      const pb = profilMap.get(b.profil_id);
+      const rang =
+        rangHierarchieFonction(pa?.fonction) - rangHierarchieFonction(pb?.fonction);
+      if (rang !== 0) return rang;
+      const ordreStatut: Record<StatutParticipant, number> = {
+        present: 0,
+        confirme: 1,
+        invite: 2,
+        absent: 3,
+      };
+      const byStatut = (ordreStatut[a.statut] ?? 9) - (ordreStatut[b.statut] ?? 9);
+      if (byStatut !== 0) return byStatut;
+      const nomA = `${pa?.prenom ?? ''} ${pa?.nom ?? ''}`.trim().toLowerCase();
+      const nomB = `${pb?.prenom ?? ''} ${pb?.nom ?? ''}`.trim().toLowerCase();
+      return nomA.localeCompare(nomB, 'fr');
+    });
+  }, [participants, profilMap]);
+
+  const lignes = useMemo(() => {
+    const needle = recherche.trim().toLowerCase();
+    if (!needle) return lignesTriees;
+    return lignesTriees.filter((p) => {
+      const profil = profilMap.get(p.profil_id);
+      const nom = `${profil?.prenom ?? ''} ${profil?.nom ?? ''}`.toLowerCase();
+      const email = (profil?.email ?? '').toLowerCase();
+      const fonction = libelleFonction(profil?.fonction).toLowerCase();
+      return nom.includes(needle) || email.includes(needle) || fonction.includes(needle);
+    });
+  }, [lignesTriees, profilMap, recherche]);
 
   return (
     <section
@@ -89,6 +105,23 @@ export function ConfirmationsPresencePanel({
           )}
         </div>
       </div>
+
+      {participants.length > 0 && (
+        <div className="relative">
+          <Search
+            className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-text-muted"
+            aria-hidden
+          />
+          <input
+            type="search"
+            value={recherche}
+            onChange={(e) => setRecherche(e.target.value)}
+            placeholder="Rechercher un participant…"
+            className="h-11 w-full rounded-lg border border-border bg-surface pl-10 text-sm text-text focus:border-ogefrem-blue focus:outline-none focus:ring-2 focus:ring-ogefrem-blue/25"
+            aria-label="Rechercher un participant"
+          />
+        </div>
+      )}
 
       <div className="overflow-hidden rounded-lg border border-border/80">
         <table className="min-w-full text-left text-sm">
@@ -133,7 +166,9 @@ export function ConfirmationsPresencePanel({
             {lignes.length === 0 && (
               <tr>
                 <td colSpan={3} className="px-3 py-4 text-center text-text-muted">
-                  Aucun participant.
+                  {participants.length === 0
+                    ? 'Aucun participant.'
+                    : 'Aucun participant ne correspond à cette recherche.'}
                 </td>
               </tr>
             )}
