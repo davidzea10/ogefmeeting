@@ -499,7 +499,7 @@ export class ReunionService {
     const reunion = await this.assurerExiste(id);
 
     if (reunion.statut === 'en_cours' || reunion.statut === 'en_pause') {
-      throw new AppError(400, 'Impossible d’archiver une réunion en cours. Clôturez-la d’abord.');
+      throw new AppError(400, 'Impossible de supprimer une réunion en cours. Clôturez-la d’abord.');
     }
 
     const supabase = requireSupabaseAdmin();
@@ -511,7 +511,7 @@ export class ReunionService {
       .single();
 
     if (error) {
-      handleSupabaseError(error, 'Impossible d’archiver la réunion.');
+      handleSupabaseError(error, 'Impossible de supprimer la réunion.');
     }
 
     return data as Reunion;

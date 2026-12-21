@@ -5,7 +5,7 @@ import { LIBELLES_TYPE } from '@/lib/labels';
 import { peutGererReunionRole, peutModifierReunionRole } from '@/lib/roles';
 import { useAuthStore } from '@/stores/auth.store';
 import type { Reunion } from '@ogefmeeting/shared';
-import { Archive, Eye, Pencil, Play, Radio } from 'lucide-react';
+import { Eye, Pencil, Play, Radio, Trash2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 type Props = {
@@ -62,15 +62,18 @@ function Actions({
           </Button>
         </Link>
       )}
-      {peutGerer && reunion.statut !== 'archivee' && (
+      {peutGerer &&
+        reunion.statut !== 'archivee' &&
+        reunion.statut !== 'en_cours' &&
+        reunion.statut !== 'en_pause' && (
         <Button
           variant="ghost"
           size="icon"
-          aria-label={`Archiver ${reunion.titre}`}
+          aria-label={`Supprimer ${reunion.titre}`}
           loading={loading}
           onClick={() => onArchiver(reunion.id)}
         >
-          {!loading && <Archive className="h-4 w-4" aria-hidden />}
+          {!loading && <Trash2 className="h-4 w-4" aria-hidden />}
         </Button>
       )}
     </div>

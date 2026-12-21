@@ -66,7 +66,7 @@ reunionsRouter.put(
 reunionsRouter.delete(
   '/:id',
   requireAuth,
-  requirePermission(PERMISSIONS.REUNIONS_ARCHIVER),
+  requirePermission(PERMISSIONS.REUNIONS_MODIFIER),
   validateParams(idParamSchema),
   asyncHandler((req, res) => reunionController.archiver(req, res)),
 );

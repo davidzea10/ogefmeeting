@@ -135,16 +135,16 @@ export function ReunionsListPage() {
   }
 
   async function handleArchiver(id: string) {
-    const ok = window.confirm('Archiver cette réunion ? Elle disparaîtra de la liste active.');
+    const ok = window.confirm('Supprimer cette réunion ? Elle disparaîtra de la liste.');
     if (!ok) return;
 
     setActionLoadingId(id);
     try {
       await archiverReunion(id);
-      announce('Réunion archivée.');
+      announce('Réunion supprimée.');
       await queryClient.invalidateQueries({ queryKey: ['reunions'] });
     } catch (err) {
-      announce(err instanceof Error ? err.message : 'Impossible d’archiver.');
+      announce(err instanceof Error ? err.message : 'Impossible de supprimer.');
     } finally {
       setActionLoadingId(null);
     }

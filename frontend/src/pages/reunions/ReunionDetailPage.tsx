@@ -23,6 +23,7 @@ import {
   cloturerReunion,
   creerCompteRendu,
   demarrerReunion,
+  gererOrdreJour,
   gererParticipants,
   listerComptesRendusReunion,
   listerDirections,
@@ -42,7 +43,6 @@ import {
 } from '@ogefmeeting/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-  Archive,
   Check,
   CheckSquare,
   Pencil,
@@ -67,6 +67,10 @@ export function ReunionDetailPage() {
   const userId = useAuthStore((s) => s.user?.id ?? s.profil?.id);
   const peutApprouver = peutApprouverReunionRole(role, profil?.fonction);
   const [tab, setTab] = useState<TabId>('informations');
+  const [ajoutPointOuvert, setAjoutPointOuvert] = useState(false);
+  const [nouveauPointTitre, setNouveauPointTitre] = useState('');
+  const [nouveauPointDescription, setNouveauPointDescription] = useState('');
+  const [nouveauPointErreur, setNouveauPointErreur] = useState<string | null>(null);
   const [modalInvitesOuvert, setModalInvitesOuvert] = useState(false);
 
   useEffect(() => {
@@ -233,7 +237,7 @@ export function ReunionDetailPage() {
   const archiverMut = useMutation({
     mutationFn: () => archiverReunion(id!),
     onSuccess: async () => {
-      announce('Réunion archivée.');
+      announce('Réunion supprimée.');
       navigate('/reunions');
     },
     onError: (e: Error) => announce(e.message),
@@ -264,6 +268,31 @@ export function ReunionDetailPage() {
       await invalidate();
     },
     onError: (e: Error) => announce(e.message),
+  });
+
+  const ordreJourMut = useMutation({
+    mutationFn: (
+      pointsOrdre: {
+        id?: string;
+        titre: string;
+        description?: string | null;
+        ordre?: number;
+        duree_minutes?: number | null;
+        est_traite?: boolean;
+      }[],
+    ) => gererOrdreJour(id!, pointsOrdre),
+    onSuccess: async () => {
+      announce('Ordre du jour mis à jour.');
+      setAjoutPointOuvert(false);
+      setNouveauPointTitre('');
+      setNouveauPointDescription('');
+      setNouveauPointErreur(null);
+      await invalidate();
+    },
+    onError: (e: Error) => {
+      setNouveauPointErreur(e.message);
+      announce(e.message);
+    },
   });
 
   const participantMut = useMutation({
@@ -553,13 +582,17 @@ export function ReunionDetailPage() {
                 variant="ghost"
                 loading={archiverMut.isPending}
                 onClick={() => {
-                  if (window.confirm('Archiver cette réunion ?')) {
+                  if (
+                    window.confirm(
+                      'Supprimer cette réunion ? Elle sera retirée de la liste.',
+                    )
+                  ) {
                     archiverMut.mutate();
                   }
                 }}
               >
-                <Archive className="h-4 w-4" aria-hidden />
-                Archiver
+                <Trash2 className="h-4 w-4" aria-hidden />
+                Supprimer
               </Button>
             )}
           </div>
@@ -830,13 +863,84 @@ export function ReunionDetailPage() {
 
         {tab === 'ordre-du-jour' && (
           <div className="space-y-3">
-            <p className="text-sm text-text-muted">
-              {traites}/{points.length} point{points.length > 1 ? 's' : ''} traité
-              {traites > 1 ? 's' : ''}
-              {!peutModifier ? ' · lecture seule' : ''}
-            </p>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-sm text-text-muted">
+                {traites}/{points.length} point{points.length > 1 ? 's' : ''} traité
+                {traites > 1 ? 's' : ''}
+                {!peutModifier ? ' · lecture seule' : ''}
+              </p>
+              {peutModifier && (
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={() => {
+                    setAjoutPointOuvert((v) => !v);
+                    setNouveauPointErreur(null);
+                  }}
+                >
+                  {ajoutPointOuvert ? 'Fermer' : 'Ajouter un point'}
+                </Button>
+              )}
+            </div>
+            {peutModifier && ajoutPointOuvert && (
+              <form
+                className="space-y-3 rounded-xl border border-border bg-surface p-4"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const titre = nouveauPointTitre.trim();
+                  if (titre.length < 2) {
+                    setNouveauPointErreur('Le titre doit contenir au moins 2 caractères.');
+                    return;
+                  }
+                  ordreJourMut.mutate([
+                    ...points.map((point, index) => ({
+                      id: point.id,
+                      titre: point.titre,
+                      description: point.description,
+                      ordre: index,
+                      duree_minutes: point.duree_minutes,
+                      est_traite: point.est_traite,
+                    })),
+                    {
+                      titre,
+                      description: nouveauPointDescription.trim() || null,
+                      ordre: points.length,
+                    },
+                  ]);
+                }}
+              >
+                <label className="block space-y-1">
+                  <span className="text-sm font-medium text-text">Titre</span>
+                  <input
+                    className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm"
+                    value={nouveauPointTitre}
+                    onChange={(e) => setNouveauPointTitre(e.target.value)}
+                  />
+                </label>
+                <label className="block space-y-1">
+                  <span className="text-sm font-medium text-text">Description</span>
+                  <textarea
+                    className="min-h-[72px] w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm"
+                    value={nouveauPointDescription}
+                    onChange={(e) => setNouveauPointDescription(e.target.value)}
+                  />
+                </label>
+                {nouveauPointErreur && (
+                  <p className="text-sm text-danger">{nouveauPointErreur}</p>
+                )}
+                <Button type="submit" size="sm" loading={ordreJourMut.isPending}>
+                  Enregistrer le point
+                </Button>
+              </form>
+            )}
             {points.length === 0 ? (
-              <Empty hint="Aucun point à l’ordre du jour." />
+              <Empty
+                hint={
+                  peutModifier
+                    ? 'Aucun point à l’ordre du jour. Ajoutez-en un ci-dessus.'
+                    : 'Aucun point à l’ordre du jour.'
+                }
+              />
             ) : (
               <ul className="space-y-2">
                 {points.map((point, index) => (
@@ -876,6 +980,34 @@ export function ReunionDetailPage() {
                     </div>
                     {point.est_traite && (
                       <CheckSquare className="h-5 w-5 shrink-0 text-success" aria-hidden />
+                    )}
+                    {peutModifier && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        aria-label={`Retirer « ${point.titre} »`}
+                        loading={ordreJourMut.isPending}
+                        onClick={() => {
+                          if (!window.confirm(`Retirer le point « ${point.titre} » ?`)) return;
+                          ordreJourMut.mutate(
+                            points
+                              .filter((p) => p.id !== point.id)
+                              .map((p, ordre) => ({
+                                id: p.id,
+                                titre: p.titre,
+                                description: p.description,
+                                ordre,
+                                duree_minutes: p.duree_minutes,
+                                est_traite: p.est_traite,
+                              })),
+                          );
+                        }}
+                      >
+                        {!ordreJourMut.isPending && (
+                          <Trash2 className="h-4 w-4" aria-hidden />
+                        )}
+                      </Button>
                     )}
                   </li>
                 ))}

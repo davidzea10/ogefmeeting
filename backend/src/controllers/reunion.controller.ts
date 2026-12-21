@@ -67,7 +67,7 @@ export class ReunionController {
     if (!utilisateurPeutGererConduite(req.user, reunion)) {
       throw new AppError(
         403,
-        'Seuls l’organisateur ou un ayant-droit peuvent archiver une réunion.',
+        'Seuls l’organisateur ou un ayant-droit peuvent supprimer une réunion.',
       );
     }
     const data = await reunionService.archiver(req.params.id as string);
