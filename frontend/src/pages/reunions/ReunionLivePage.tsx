@@ -247,8 +247,8 @@ export function ReunionLivePage() {
       const n = nouveauxIds.length;
       announce(
         n > 1
-          ? `${n} invités ajoutés — notification et e-mail envoyés.`
-          : 'Invité ajouté — notification et e-mail envoyés.',
+          ? `${n} invités ajoutés — e-mails d’invitation envoyés.`
+          : 'Invité ajouté — e-mail d’invitation envoyé.',
       );
       setModalInvitesOuvert(false);
       await invalidate();

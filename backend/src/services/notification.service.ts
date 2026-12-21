@@ -4,7 +4,7 @@ import { logger } from '../lib/logger.js';
 import { requireSupabaseAdmin } from '../lib/supabase.js';
 import type { ListerNotificationsQuery } from '../schemas/parametres.schemas.js';
 import { handleSupabaseError } from '../utils/supabase-error.js';
-import { isAppError } from '../utils/errors.js';
+import { AppError, isAppError } from '../utils/errors.js';
 import { envoyerEmailOgefmeeting } from './email.service.js';
 
 export type DestinataireNotif = {
@@ -202,10 +202,20 @@ export class NotificationService {
       if (!payload.emailSujet) return;
       if (!TYPES_EMAIL_EXTERNE.has(payload.type)) return;
 
+      if (payload.emailExigerReel) {
+        const sansEmail = list.filter((dest) => !dest.email?.trim());
+        if (sansEmail.length > 0) {
+          throw new AppError(
+            400,
+            'Impossible d’envoyer l’invitation : une ou plusieurs personnes n’ont pas d’adresse e-mail.',
+          );
+        }
+      }
+
       for (const dest of list) {
-        if (!dest.email) continue;
+        if (!dest.email?.trim()) continue;
         await envoyerEmailOgefmeeting({
-          to: dest.email,
+          to: dest.email.trim(),
           subject: payload.emailSujet,
           titre: payload.titre,
           message: payload.message,
@@ -215,7 +225,7 @@ export class NotificationService {
         });
       }
     } catch (error) {
-      if (isAppError(error)) throw error;
+      if (payload.emailExigerReel || isAppError(error)) throw error;
       logger.warn({ err: error }, 'Échec notification');
     }
   }

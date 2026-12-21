@@ -1067,6 +1067,33 @@ export class ReunionService {
           !anciensParProfil.has(profilId) && profilId !== reunion.cree_par,
       );
 
+    let profilsNouveaux: { id: string; email: string; prenom: string; nom: string }[] =
+      [];
+    if (nouveauxIds.length > 0) {
+      const { data: profils, error: profilsError } = await supabase
+        .from(TABLES.profils)
+        .select('id, email, prenom, nom')
+        .in('id', nouveauxIds);
+
+      if (profilsError) {
+        handleSupabaseError(profilsError, 'Impossible de charger les invités.');
+      }
+
+      profilsNouveaux = (profils ?? []) as {
+        id: string;
+        email: string;
+        prenom: string;
+        nom: string;
+      }[];
+      const sansEmail = profilsNouveaux.filter((profil) => !profil.email?.trim());
+      if (profilsNouveaux.length !== nouveauxIds.length || sansEmail.length > 0) {
+        throw new AppError(
+          400,
+          'Impossible d’ajouter ces personnes : chacune doit avoir une adresse e-mail pour recevoir l’invitation.',
+        );
+      }
+    }
+
     const { error: deleteError } = await supabase
       .from(TABLES.participantsReunion)
       .delete()
@@ -1127,13 +1154,8 @@ export class ReunionService {
       handleSupabaseError(error, 'Impossible d’ajouter les participants.');
     }
 
-    // Nouveaux invités : notification in-app + email réel (Resend)
+    // Nouveaux invités : notification in-app + e-mail réel immédiat (Resend obligatoire).
     if (nouveauxIds.length > 0) {
-      const { data: profils } = await supabase
-        .from(TABLES.profils)
-        .select('id, email, prenom, nom')
-        .in('id', nouveauxIds);
-
       const dateTxt = formaterDateFr(reunion.date_prevue);
       const lieuTxt = reunion.lieu ? `\nLieu : ${reunion.lieu}` : '';
       const enLive =
@@ -1142,9 +1164,8 @@ export class ReunionService {
         ? `/reunions/${id}/live`
         : `/reunions/${id}/invitation`;
 
-      await notificationService.creerPourProfils(
-        (profils ?? []) as { id: string; email: string; prenom: string; nom: string }[],
-        {
+      try {
+        await notificationService.creerPourProfils(profilsNouveaux, {
           type: 'invitation_reunion',
           titre: enLive
             ? 'Invitation — réunion en cours'
@@ -1163,9 +1184,17 @@ export class ReunionService {
           emailBoutonLibelle: enLive
             ? 'Rejoindre le live'
             : 'Confirmer mon invitation',
+          emailExigerReel: true,
           metadonnees: { reunion_id: id },
-        },
-      );
+        });
+      } catch (error) {
+        await supabase
+          .from(TABLES.participantsReunion)
+          .delete()
+          .eq('reunion_id', id)
+          .in('profil_id', nouveauxIds);
+        throw error;
+      }
     }
 
     return (data ?? []) as ParticipantReunion[];

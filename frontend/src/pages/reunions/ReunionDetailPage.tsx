@@ -327,7 +327,11 @@ export function ReunionDetailPage() {
     },
     onSuccess: async (_data, nouveauxIds) => {
       const n = nouveauxIds.length;
-      announce(n > 1 ? `${n} invitations envoyées.` : 'Invitation envoyée.');
+      announce(
+        n > 1
+          ? `${n} invitations envoyées par e-mail.`
+          : 'Invitation envoyée par e-mail.',
+      );
       setModalInvitesOuvert(false);
       await invalidate();
     },
